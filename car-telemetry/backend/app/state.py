@@ -19,19 +19,25 @@ import time
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Optional
 
+import os
+
 from .config import config
+from .gear import GearEstimator
 from .obd import (
     DTC_TYPE,
     FIELDS,
+    VIN_TYPE,
     DecodeResult,
     DtcResult,
     RawFrameError,
     parse_dtc_frame,
     parse_raw_frame,
+    parse_vin_frame,
 )
 
 if TYPE_CHECKING:
     from .laps import LapRecorder
+    from .vehicle import VehicleInfo
 
 FRAME_VERSION = 1
 UINT32 = 1 << 32
@@ -68,6 +74,10 @@ class TelemetryEngine:
 
         # Receives every decoded frame + DTC list while a lap is recording.
         self.recorder: Optional["LapRecorder"] = None
+        # Current car (VIN). Set by the server; None in bare tests.
+        self.vehicle: Optional["VehicleInfo"] = None
+        # Gear: reported by the ECU (PID A4) or estimated from rpm / speed.
+        self.gear = GearEstimator(os.path.join(config.data_dir, "gears.json"))
 
         # Diagnostics / error counters
         self.err_parse = 0        # bad JSON or structural RawFrameError
@@ -98,9 +108,17 @@ class TelemetryEngine:
                 self._apply_dtc(dtc)
                 if self.recorder is not None:
                     self.recorder.add_codes(dtc.codes)
+            elif isinstance(obj, dict) and obj.get("type") == VIN_TYPE:
+                vin = parse_vin_frame(obj)
+                if self.vehicle is not None and self.vehicle.set_vin(vin):
+                    self.gear.set_profile(vin)  # each car keeps its own learned gears
             else:
                 result = parse_raw_frame(obj)
                 self._apply(result)
+                if result.gear is not None:
+                    self.gear.report(result.gear)
+                if "rpm" in result.values and "speed_kmh" in result.values:
+                    self.gear.update(result.values["rpm"], result.values["speed_kmh"])
                 if self.recorder is not None:
                     self.recorder.add_sample(result.values)
         except RawFrameError:
@@ -225,6 +243,7 @@ class TelemetryEngine:
                     "seq_gaps": self.seq_gaps,
                 },
                 "frame": frame,
+                "gear": self.gear.snapshot(),
                 "dtc": {
                     "status": dtc_status,  # pending | ok | no_response
                     "codes": list(self._dtc_codes),

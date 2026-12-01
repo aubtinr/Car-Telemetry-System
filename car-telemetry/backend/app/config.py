@@ -71,6 +71,16 @@ class Config:
         os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "laps.sqlite3"),
     )
 
+    # Learned gear ratios (per VIN), cached VIN lookups and 3D car models live here.
+    data_dir: str = os.environ.get(
+        "TELEM_DATA_DIR",
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), "data"),
+    )
+
+    # Look the VIN up online (free NHTSA decoder) for model / trim / body style.
+    # Sends only the VIN; cached after the first success. 0 = offline decode only.
+    vin_lookup: bool = _env_bool("TELEM_VIN_LOOKUP", True)
+
     # Directory holding the built React app (served at "/"). Optional.
     static_dir: str = os.environ.get(
         "TELEM_STATIC_DIR",

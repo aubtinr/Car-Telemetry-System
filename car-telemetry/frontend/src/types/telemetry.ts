@@ -48,6 +48,38 @@ export interface DtcInfo {
   stale: boolean;
 }
 
+// Gear: reported by the ECU (PID A4, rare) or estimated from rpm / speed.
+export type GearSource = "ecu" | "estimated" | "none";
+
+export interface GearInfo {
+  gear: string | null; // "N", "1".."10", or null (unknown / mid-shift / engine off)
+  source: GearSource;
+  learning: boolean; // fewer than 3 gears learned for this car yet
+  gears_learned: number;
+  ratios: number[]; // learned rpm-per-km/h for each gear, 1st first
+  ratio: number | null; // live rpm / speed
+  ecu_supported: boolean;
+}
+
+// Car shapes the dashboard can draw.
+export type BodyType = "sedan" | "hatch" | "coupe" | "suv" | "pickup" | "van";
+
+export interface VehicleInfo {
+  vin: string | null;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  trim: string | null;
+  body: BodyType | null;
+  body_class: string | null;
+  engine: string | null;
+  transmission: string | null;
+  drive: string | null;
+  source: "none" | "vin" | "nhtsa";
+  has_model: boolean; // a .glb 3D model is stored for this car (or a default one)
+  model_rev: number | null; // changes when the model file is replaced
+}
+
 export interface Envelope {
   type: "telemetry_update";
   v: number;
@@ -61,6 +93,8 @@ export interface Envelope {
   frame: TelemetryFrame | null;
   dtc: DtcInfo;
   lap: LapStatus;
+  gear?: GearInfo;
+  vehicle?: VehicleInfo;
 }
 
 // ---- Laps (recorded by the backend between Start and Stop) ------------------

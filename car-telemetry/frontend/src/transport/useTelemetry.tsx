@@ -22,10 +22,12 @@ import {
   type Errors,
   type FieldName,
   type FieldState,
+  type GearInfo,
   type HistoryPoint,
   type LapState,
   type Mode,
   type StmLink,
+  type VehicleInfo,
   type WsStatus,
 } from "../types/telemetry";
 import { startClientMock } from "./clientMock";
@@ -56,7 +58,19 @@ export interface TelemetryView {
   history: Record<FieldName, HistoryPoint[]>;
   dtc: DtcState;
   lap: LapState;
+  gear: GearInfo; // gear is null whenever live data is not flowing
+  vehicle: VehicleInfo | null;
 }
+
+export const NO_GEAR: GearInfo = {
+  gear: null,
+  source: "none",
+  learning: true,
+  gears_learned: 0,
+  ratios: [],
+  ratio: null,
+  ecu_supported: false,
+};
 
 const emptyFields = (): Record<FieldName, FieldState> => {
   const o = {} as Record<FieldName, FieldState>;
@@ -191,6 +205,8 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
     let seq: number | null = null;
     let dtc: DtcState = { status: "pending", codes: [], ageMs: null, stale: false };
     let lap: LapState = { active: false, id: null, elapsedMs: null, distanceKm: null };
+    let gear: GearInfo = NO_GEAR;
+    let vehicle: VehicleInfo | null = null;
 
     if (env) {
       mode = env.mode;
@@ -221,6 +237,12 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
           ageMs,
           stale: link === "disconnected" || (ageMs !== null && ageMs > DTC_STALE_MS),
         };
+      }
+
+      vehicle = env.vehicle ?? null;
+      if (env.gear) {
+        // An old gear is worse than none: blank it unless data is live.
+        gear = link === "fresh" ? env.gear : { ...env.gear, gear: null, source: "none" };
       }
 
       if (env.lap?.active) {
@@ -267,6 +289,8 @@ export function TelemetryProvider({ children }: { children: ReactNode }) {
       history: historyRef.current,
       dtc,
       lap,
+      gear,
+      vehicle,
     };
     // Recomputed each render; `tick` is bumped on every envelope and ~8 Hz in
     // between, so ages and staleness advance even while no new envelope arrives.

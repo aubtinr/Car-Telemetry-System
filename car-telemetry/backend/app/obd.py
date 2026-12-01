@@ -37,6 +37,13 @@ TROUBLE CODES (Mode 03), a separate line sent every ~5 s:
   - "responded": how many ECUs answered the request (0 = nobody answered, so
     "no codes" cannot be claimed).
   - "codes": each DTC as its two raw bytes in hex; decoded here to "P0301" etc.
+
+GEAR (optional): PID A4 "transmission actual gear" may appear in "pids" like any
+other PID. Few cars support it; when absent the Pi estimates the gear (gear.py).
+
+VIN (Mode 09 PID 02), a separate line repeated every ~5 s once read:
+
+  {"type":"obd_vin","v":1,"uptime_ms":208400,"vin":"1HGCM82633A004352"}
 ----------------------------------------------------------------------
 """
 from __future__ import annotations
@@ -46,6 +53,8 @@ from typing import Callable, Optional
 
 RAW_TYPE = "obd_raw"
 DTC_TYPE = "obd_dtc"
+VIN_TYPE = "obd_vin"
+GEAR_PID = "A4"
 RAW_VERSION = 1
 
 # First two bits of a DTC's high byte pick the system (SAE J2012).
@@ -122,6 +131,8 @@ class DecodeResult:
     unsupported: set[str] = field(default_factory=set)
     # number of per-PID decode problems (bad hex, wrong byte count, unknown PID)
     decode_errors: int = 0
+    # gear reported by the ECU via PID A4 this frame ("N", "1".."10"), if any
+    gear: Optional[str] = None
 
 
 class RawFrameError(ValueError):
@@ -166,6 +177,12 @@ def parse_raw_frame(obj: dict) -> DecodeResult:
         raise RawFrameError("'pids' is not an object")
 
     for pid_hex, raw_hex in pids.items():
+        if str(pid_hex).upper() == GEAR_PID:
+            try:
+                result.gear = decode_gear(_hex_to_bytes(str(raw_hex)))
+            except ValueError:
+                result.decode_errors += 1
+            continue
         spec = _BY_PID.get(str(pid_hex).upper())
         if spec is None:
             # Unknown PID: not fatal, just not one of our six. Count and move on.
@@ -236,3 +253,40 @@ def parse_dtc_frame(obj: dict) -> DtcResult:
         if code not in result.codes:
             result.codes.append(code)
     return result
+
+
+def decode_gear(b: list[int]) -> Optional[str]:
+    """PID A4 (SAE J1979-DA "transmission actual gear"), 4 data bytes A B C D.
+
+    A bit 1 = actual-gear field supported; B bits 7-4 = gear (0 = neutral);
+    C,D = actual ratio x1000 (unused). Returns None when the car marks it
+    unsupported or sends a value outside 0..10, so the estimate takes over.
+    VERIFY on a car that supports it -- few do, and this byte layout is from the
+    published PID tables, not from a test vehicle.
+    """
+    if len(b) < 2:
+        raise ValueError("gear PID needs at least 2 bytes")
+    if not b[0] & 0x02:
+        return None
+    gear = b[1] >> 4
+    if gear == 0:
+        return "N"
+    if 1 <= gear <= 10:
+        return str(gear)
+    return None
+
+
+_VIN_CHARS = set("0123456789ABCDEFGHJKLMNPRSTUVWXYZ")  # no I, O, Q
+
+
+def parse_vin_frame(obj: dict) -> str:
+    """Validate one obd_vin line and return the 17-character VIN."""
+    if obj.get("v") != RAW_VERSION:
+        raise RawFrameError(f"unsupported vin schema version {obj.get('v')!r}")
+    vin = obj.get("vin")
+    if not isinstance(vin, str):
+        raise RawFrameError("'vin' is not a string")
+    vin = vin.strip().upper()
+    if len(vin) != 17 or not set(vin) <= _VIN_CHARS:
+        raise RawFrameError(f"invalid VIN {vin!r}")
+    return vin

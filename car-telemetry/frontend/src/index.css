@@ -2584,3 +2584,640 @@ body,
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ======================================================================
+   Gear indicator (Holo views, Race, HUD)
+   ====================================================================== */
+.gear {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.gear-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+.gear-glyph {
+  font-weight: 900;
+  line-height: 0.9;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 70%, transparent);
+  animation: gear-in 0.18s ease-out;
+}
+.gear.neutral .gear-glyph {
+  color: var(--ok);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--ok) 60%, transparent);
+}
+.gear.unknown .gear-glyph {
+  color: var(--muted);
+  text-shadow: none;
+}
+.gear-caption {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.gear-sm .gear-glyph { font-size: 32px; }
+.gear-md .gear-glyph { font-size: clamp(44px, 6vw, 72px); }
+.gear-lg .gear-glyph { font-size: clamp(88px, 13vw, 190px); }
+.gear-lg {
+  padding: 14px 22px 12px;
+  min-width: clamp(120px, 15vw, 210px);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--panel) 70%, transparent);
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+@keyframes gear-in {
+  from { transform: scale(1.25); opacity: 0.3; }
+  to { transform: none; opacity: 1; }
+}
+.race-speed { position: relative; }
+.race-speed .gear { position: absolute; top: 12px; right: 18px; }
+.hud-speed-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 4vw, 48px);
+}
+
+/* ======================================================================
+   Trouble codes: explanations, sheet, menu lookup
+   ====================================================================== */
+.banner.warn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dtc-code.explained { align-items: flex-start; }
+.dtc-code-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 0;
+}
+.dtc-code-title { font-size: 14px; font-weight: 600; }
+.dtc-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dtc-explain-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  background: transparent;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.code-sev {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1px solid currentColor;
+}
+.code-sev.sev-high { color: var(--bad); }
+.code-sev.sev-medium { color: var(--warn); }
+.code-sev.sev-low { color: var(--ok); }
+.code-sev.sev-unknown { color: var(--muted); }
+
+.sheet-backdrop {
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+.codes-sheet {
+  width: min(720px, 100%);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.codes-sheet-body {
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.codes-disclaimer { margin-top: 4px; }
+.code-card {
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--muted);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.code-card.sev-high { border-left-color: var(--bad); }
+.code-card.sev-medium { border-left-color: var(--warn); }
+.code-card.sev-low { border-left-color: var(--ok); }
+.code-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.code-card-id {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+.code-card-title { font-size: 16px; font-weight: 700; }
+.code-card-meaning { margin: 0; font-size: 14px; line-height: 1.45; color: var(--text); }
+.code-card-advice { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+.code-card.compact { padding: 10px 12px; }
+.code-card.compact .code-card-id { font-size: 16px; }
+.code-card.compact .code-card-title { font-size: 14px; }
+.code-card.compact .code-card-meaning { font-size: 13px; }
+.code-results { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Menu additions ---------- */
+.menu-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+  font-size: 14px;
+  cursor: pointer;
+}
+.toggle-row input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+.text-input {
+  min-height: var(--touch);
+  padding: 0 14px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 15px;
+}
+.text-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.vehicle-card {
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.vehicle-name { font-size: 17px; font-weight: 700; }
+.color-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.color-dot {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  cursor: pointer;
+}
+.color-dot.active { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.menu-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* ======================================================================
+   Holo + Holo 3D views: angled panels, glow, scan lines
+   ====================================================================== */
+.holo,
+.holo3d {
+  --holo-glow: color-mix(in srgb, var(--accent) 65%, transparent);
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 18px;
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 58%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+    var(--bg);
+}
+/* faint tech grid + scan lines behind everything */
+.holo::before,
+.holo3d::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--accent) 5%, transparent) 0 1px, transparent 1px 4px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(0deg, color-mix(in srgb, var(--accent) 6%, transparent) 1px, transparent 1px) 0 0 / 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 85%);
+}
+.holo-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.holo-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.holo-vehicle { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.holo-vehicle-name {
+  font-size: clamp(16px, 2vw, 22px);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.holo-vehicle-sub {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.holo-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  background: color-mix(in srgb, var(--panel) 75%, transparent);
+  color: var(--ok);
+  border: 1px solid currentColor;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+.holo-chip.bad {
+  color: var(--bad);
+  animation: holo-pulse 1.4s ease-in-out infinite;
+}
+@keyframes holo-pulse {
+  50% { background: color-mix(in srgb, var(--bad) 22%, var(--panel)); }
+}
+
+/* RPM: one long segmented bar */
+.holo-rpm {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.holo-rpm-segs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(40, 1fr);
+  gap: 3px;
+  height: clamp(18px, 3.2vh, 30px);
+}
+.hseg {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: skewX(-18deg);
+}
+.hseg.on { background: var(--accent); box-shadow: 0 0 8px var(--holo-glow); }
+.hseg.red { background: color-mix(in srgb, var(--bad) 18%, transparent); }
+.hseg.red.on { background: var(--bad); box-shadow: 0 0 10px var(--bad); }
+.holo-rpm-read { display: flex; flex-direction: column; align-items: flex-end; min-width: 92px; }
+.holo-rpm-num {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.holo-rpm-num.hot { color: var(--bad); }
+.holo-rpm:not(.fresh) .hseg.on { opacity: 0.35; box-shadow: none; }
+
+/* middle: speed | car | gear */
+.holo-mid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 2.6fr) minmax(150px, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.holo-speed,
+.holo3d-speed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.holo-speed-num {
+  font-size: clamp(80px, 11vw, 170px);
+  font-weight: 900;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-shadow: 0 0 22px var(--holo-glow);
+}
+.holo-speed-unit {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.holo-speed.stale .holo-speed-num,
+.holo3d-speed.stale .holo-speed-num { color: var(--warn); text-shadow: none; }
+.holo-speed.nodata .holo-speed-num,
+.holo-speed.unsupported .holo-speed-num,
+.holo3d-speed.nodata .holo-speed-num,
+.holo3d-speed.unsupported .holo-speed-num { color: var(--muted); text-shadow: none; }
+.holo-throttle {
+  width: 100%;
+  margin-top: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.holo-throttle-track {
+  flex: 1;
+  height: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  transform: skewX(-18deg);
+}
+.holo-throttle-fill {
+  height: 100%;
+  background: var(--accent-2);
+  box-shadow: 0 0 8px var(--accent-2);
+  transition: width 0.12s linear;
+}
+.holo-gear { display: flex; justify-content: flex-end; }
+.holo-car {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* the SVG car */
+.car-figure {
+  width: 100%;
+  height: 100%;
+  max-height: 62vh;
+  overflow: visible;
+}
+.car-grid line {
+  stroke: var(--accent);
+  stroke-opacity: 0.16;
+  stroke-width: 1;
+}
+.car-road {
+  stroke: var(--accent);
+  stroke-opacity: 0.55;
+  stroke-width: 3;
+  stroke-dasharray: 24 24;
+}
+.car-body { filter: drop-shadow(0 0 6px var(--holo-glow)); }
+.car-shell {
+  fill: color-mix(in srgb, var(--accent) 7%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+.car-glass {
+  fill: color-mix(in srgb, var(--accent-2) 22%, transparent);
+  stroke: var(--accent-2);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+.car-detail {
+  stroke: var(--accent);
+  stroke-opacity: 0.6;
+  stroke-width: 1.2;
+}
+.car-light.front { fill: #eaf6ff; filter: drop-shadow(0 0 6px #eaf6ff); }
+.car-light.rear { fill: var(--bad); filter: drop-shadow(0 0 6px var(--bad)); }
+.car-scan {
+  animation: car-scan 3.2s linear infinite;
+  mix-blend-mode: screen;
+}
+@keyframes car-scan {
+  from { transform: translateX(0); }
+  to { transform: translateX(640px); }
+}
+.car-wheel .tire {
+  fill: color-mix(in srgb, var(--bg) 70%, #000);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.car-wheel .rim { fill: none; stroke: var(--accent); stroke-opacity: 0.7; stroke-width: 1.5; }
+.car-wheel line { stroke: var(--accent); stroke-width: 2; stroke-linecap: round; }
+.car-wheel .hub { fill: var(--accent); }
+.car-hotspot {
+  stroke: none;
+  animation: hotspot 1.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.car-hotspot.ok { fill: var(--ok); }
+.car-hotspot.warn { fill: var(--bad); animation-duration: 0.6s; }
+.car-hotspot.muted { fill: var(--muted); animation: none; }
+@keyframes hotspot {
+  50% { transform: scale(1.8); opacity: 0.35; }
+}
+.callout-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.55;
+  stroke-width: 1.2;
+}
+.callout-dot { fill: var(--accent); }
+.callout-label {
+  fill: var(--muted);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+}
+.callout-value {
+  fill: var(--text);
+  font-size: 26px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.callout-unit { fill: var(--muted); font-size: 14px; font-weight: 700; }
+.callout.warn .callout-value { fill: var(--bad); }
+.callout.warn .callout-line { stroke: var(--bad); }
+.callout.warn .callout-dot { fill: var(--bad); }
+.callout.muted .callout-value { fill: var(--muted); }
+
+.holo-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.holo-link.fresh { color: var(--ok); }
+.holo-link.stale { color: var(--warn); }
+.holo-link.disconnected { color: var(--bad); }
+.holo-lap.on { color: var(--accent); }
+
+/* portrait: car on top, speed + gear side by side below */
+.holo.portrait .holo-mid {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto;
+  grid-template-areas: "car car" "speed gear";
+  align-content: space-evenly;
+  row-gap: 28px;
+}
+.holo.portrait .holo-car { height: auto; }
+.holo.portrait .holo-speed-num { font-size: clamp(96px, 22vw, 200px); }
+.holo.portrait .holo-car { grid-area: car; }
+.holo.portrait .holo-speed { grid-area: speed; }
+.holo.portrait .holo-gear { grid-area: gear; }
+
+/* ---------- Holo 3D: canvas behind a HUD overlay ---------- */
+.holo3d { padding: 0; }
+.holo3d-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+.holo3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+.holo3d-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10% 18%;
+}
+.holo3d-hud {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 14px 18px;
+  pointer-events: none; /* drags reach the 3D canvas underneath */
+}
+.holo3d-hud button { pointer-events: auto; }
+.holo3d-body {
+  min-height: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 16px;
+}
+.holo3d-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 0;
+}
+.holo3d .holo-speed-num { font-size: clamp(64px, 10vw, 150px); }
+.holo3d .gear-lg { min-width: clamp(110px, 12vw, 180px); padding: 10px 18px 8px; }
+.holo3d .gear-lg .gear-glyph { font-size: clamp(64px, 12vh, 140px); }
+.holo3d-sensors {
+  width: clamp(170px, 20vw, 260px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
+}
+.holo3d-sensor {
+  padding: 6px 12px 8px;
+  background: color-mix(in srgb, var(--panel) 62%, transparent);
+  border-left: 3px solid var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.holo3d-sensor.hot { border-left-color: var(--bad); }
+.holo3d-sensor-val {
+  font-size: clamp(18px, 3.2vh, 24px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.holo3d-sensor-val small { font-size: 12px; color: var(--muted); font-weight: 700; }
+.holo3d-sensor.stale .holo3d-sensor-val { color: var(--warn); }
+.holo3d-sensor.nodata .holo3d-sensor-val,
+.holo3d-sensor.unsupported .holo3d-sensor-val { color: var(--muted); }
+.holo3d-sensor.hot .holo3d-sensor-val { color: var(--bad); }
+.holo3d-sensor-bar { height: 4px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.holo3d-sensor-bar div { height: 100%; background: var(--accent); transition: width 0.15s linear; }
+.holo3d.portrait .holo3d-body { align-items: flex-end; }
+.holo3d.portrait .holo3d-sensors { width: clamp(150px, 42vw, 240px); }
+
+/* short screens (e.g. 800x480): sensors in a 2x2 grid, speed beside the gear */
+@media (max-height: 600px) {
+  .holo3d-sensors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    width: clamp(240px, 38vw, 380px);
+  }
+  .holo3d-left { flex-direction: row; align-items: center; justify-content: flex-start; }
+  .holo3d .gear-label, .holo3d .gear-caption { display: none; }
+}
+@media (max-width: 760px) {
+  .holo-mid { grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr) minmax(110px, 1fr); }
+  .holo-speed-num { font-size: clamp(56px, 14vw, 120px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .car-scan,
+  .car-hotspot,
+  .holo-chip.bad,
+  .gear-glyph { animation: none; }
+}

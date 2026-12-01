@@ -8,6 +8,7 @@ import { fmtDuration } from "../../lib/lapsApi";
 import { fmtDistance } from "../../lib/units";
 import type { FieldName } from "../../types/telemetry";
 import { read } from "./read";
+import { GearIndicator } from "../GearIndicator";
 
 const LEDS = 15;
 const SHIFT_START_RPM = 3500; // first light comes on here
@@ -51,6 +52,7 @@ export function RaceView({ system }: { system: UnitSystem }) {
         </section>
 
         <section className={`race-speed ${speed.status}`}>
+          <GearIndicator gear={t.gear} size="md" showCaption={false} />
           <div className="race-speed-num">{speed.text}</div>
           <div className="race-speed-unit">{speed.note}</div>
         </section>

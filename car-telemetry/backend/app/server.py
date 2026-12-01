@@ -8,6 +8,9 @@ Endpoints (handoff section 5):
   POST /api/laps/start, /api/laps/stop -> start / stop recording (409 if not allowed)
   GET  /api/laps/{id}                 -> one lap with (thinned) samples for charts
   DELETE /api/laps/{id}               -> remove a saved lap
+  GET  /api/vehicle                  -> VIN, make/model/year, body style, 3D model status
+  GET/PUT/DELETE /api/vehicle/model  -> this car's 3D model (.glb); PUT body = file bytes
+  POST /api/gear/reset               -> forget this car's learned gear ratios
   WS   /ws/telemetry  -> latest envelope on connect, each new snapshot (pushed as
                          soon as it arrives), and a status refresh at least once
                          per second
@@ -22,8 +25,8 @@ import asyncio
 import os
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import config
@@ -31,6 +34,7 @@ from .laps import LapError, LapRecorder
 from .mock import MockSource
 from .serial_reader import SerialSource
 from .state import TelemetryEngine
+from .vehicle import VehicleInfo
 
 
 class Hub:
@@ -40,6 +44,9 @@ class Hub:
         self.engine = TelemetryEngine()
         self.recorder = LapRecorder(config.lap_db_path, "mock" if config.mock else "live")
         self.engine.recorder = self.recorder
+        # No online VIN lookup in mock mode: the mock VIN is not a real car.
+        self.vehicle = VehicleInfo(config.data_dir, config.vin_lookup and not config.mock, self.on_frame)
+        self.engine.vehicle = self.vehicle
         self.source = None
         self.clients: set[WebSocket] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
@@ -63,6 +70,7 @@ class Hub:
         mode = self.source.mode if self.source else ("mock" if config.mock else "live")
         env = self.engine.build_envelope(mode, connected)
         env["lap"] = self.recorder.status()
+        env["vehicle"] = self.vehicle.snapshot()
         return env
 
     def poke(self) -> None:
@@ -110,6 +118,7 @@ async def lifespan(app: FastAPI):
         if hub.source:
             hub.source.stop()
         hub.recorder.shutdown()
+        hub.engine.gear.save()
 
 
 app = FastAPI(title="Car Telemetry Backend", version="1.0", lifespan=lifespan)
@@ -169,6 +178,45 @@ async def lap_delete(lap_id: int) -> JSONResponse:
     if not deleted:
         return JSONResponse({"error": "lap not found"}, status_code=404)
     return JSONResponse({"deleted": lap_id})
+
+
+@app.get("/api/vehicle")
+async def vehicle_get() -> JSONResponse:
+    return JSONResponse(hub.vehicle.snapshot())
+
+
+@app.get("/api/vehicle/model", response_model=None)
+async def vehicle_model_get() -> FileResponse | JSONResponse:
+    path = hub.vehicle.model_file()
+    if path is None:
+        return JSONResponse({"error": "no 3D model for this car"}, status_code=404)
+    return FileResponse(path, media_type="model/gltf-binary", headers={"Cache-Control": "no-cache"})
+
+
+@app.put("/api/vehicle/model")
+async def vehicle_model_put(request: Request) -> JSONResponse:
+    data = await request.body()
+    try:
+        key = hub.vehicle.save_model(data)
+    except ValueError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=400)
+    hub.poke()
+    return JSONResponse({"saved": key, "bytes": len(data)})
+
+
+@app.delete("/api/vehicle/model")
+async def vehicle_model_delete() -> JSONResponse:
+    if not hub.vehicle.delete_model():
+        return JSONResponse({"error": "no 3D model for this car"}, status_code=404)
+    hub.poke()
+    return JSONResponse({"deleted": True})
+
+
+@app.post("/api/gear/reset")
+async def gear_reset() -> JSONResponse:
+    hub.engine.gear.reset()
+    hub.poke()
+    return JSONResponse(hub.engine.gear.snapshot())
 
 
 @app.websocket("/ws/telemetry")

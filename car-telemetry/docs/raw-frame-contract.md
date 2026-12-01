@@ -65,6 +65,25 @@ The Pi decodes per SAE J2012: top two bits of the first byte pick the system
 (`00`=P, `01`=C, `10`=B, `11`=U), the next two bits are the first digit, and the
 remaining three nibbles follow in hex. `"0301"` → `P0301`, `"C035"` → `U0035`.
 
+## Gear (optional PID A4)
+
+Once the car has answered PID `A4` (transmission actual gear) once, the firmware
+adds it to every frame like any other PID: `"A4":"0230xxxx"` (4 data bytes A B C D).
+The Pi reads A bit 1 = supported, B bits 7–4 = gear (0 = neutral). Most cars don't
+answer it; the firmware then probes it once every 5 s and the Pi estimates the gear.
+
+## VIN (`obd_vin`)
+
+The firmware requests Mode 09 PID 02 every 5 s until a valid VIN arrives, then
+repeats the cached VIN every 5 s (no CAN traffic) so a Pi that starts later still
+gets it:
+
+```json
+{"type":"obd_vin","v":1,"uptime_ms":208400,"vin":"1HGCM82633A004352"}
+```
+
+`vin` is exactly 17 characters from 0–9 / A–Z without I, O, Q.
+
 ## If the firmware does something different
 - **Sends decoded values already** → bypass `parse_raw_frame`; map fields straight through.
 - **Echoes the mode byte** (e.g. `"410C218C"`) → strip the first two bytes before decode.

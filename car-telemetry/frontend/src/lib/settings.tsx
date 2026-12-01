@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import type { UnitSystem } from "./units";
+import type { BodyType } from "../types/telemetry";
 
 export type ThemeId =
   | "midnight"
@@ -36,11 +37,15 @@ export type ViewId =
   | "analog"
   | "hud"
   | "bars"
-  | "orbit";
+  | "orbit"
+  | "holo"
+  | "holo3d";
 
 // Dashboard styles, in the order the menu's ‹ › buttons step through them.
 export const VIEWS: { id: ViewId; label: string; hint: string }[] = [
   { id: "classic", label: "Classic", hint: "Gauges, tiles, codes and trend" },
+  { id: "holo", label: "Holo", hint: "Futuristic: car outline, gear, live callouts" },
+  { id: "holo3d", label: "Holo 3D", hint: "Futuristic: 3D model of your car + gear" },
   { id: "race", label: "Race", hint: "Shift lights + big digital readouts" },
   { id: "touge", label: "Touge", hint: "Neon tach, synthwave road, kanji" },
   { id: "lcd", label: "LCD", hint: "80s/90s digital dash, 7-segment" },
@@ -68,12 +73,31 @@ export const THEMES: { id: ThemeId; label: string; hint: string; swatch: [string
   { id: "pearl", label: "Pearl White", hint: "Light, red accent", swatch: ["#f2f2ef", "#d4001a"] },
 ];
 
+export type CarBodySetting = "auto" | BodyType;
+
+export const CAR_BODIES: { id: CarBodySetting; label: string }[] = [
+  { id: "auto", label: "Auto" },
+  { id: "sedan", label: "Sedan" },
+  { id: "hatch", label: "Hatch / wagon" },
+  { id: "coupe", label: "Coupe" },
+  { id: "suv", label: "SUV" },
+  { id: "pickup", label: "Pickup" },
+  { id: "van", label: "Van" },
+];
+
+export const CAR_COLORS = ["#c8ccd2", "#16181c", "#b3121c", "#1f4fae", "#e8e8e4", "#2e6b3a", "#e5a00d", "#5a2a82"];
+
 interface Settings {
   theme: ThemeId;
   layout: LayoutMode;
   units: UnitSystem;
   view: ViewId;
   hudMirror: boolean; // HUD view flipped for reading as a windshield reflection
+  explainCodes: boolean; // show plain-English meanings next to trouble codes
+  carBody: CarBodySetting; // shape of the drawn car; auto = from the VIN lookup
+  carColor: string; // paint of the built-in 3D car
+  carSpin: boolean; // slowly turn the 3D car
+  modelYaw: number; // degrees, to face an uploaded model the right way
 }
 
 const DEFAULTS: Settings = {
@@ -82,6 +106,11 @@ const DEFAULTS: Settings = {
   units: "imperial",
   view: "classic",
   hudMirror: false,
+  explainCodes: true,
+  carBody: "auto",
+  carColor: CAR_COLORS[0],
+  carSpin: true,
+  modelYaw: 0,
 };
 const STORAGE_KEY = "ct.settings.v1";
 
@@ -92,6 +121,7 @@ function load(): Settings {
       const s: Settings = { ...DEFAULTS, ...JSON.parse(raw) };
       if (!VIEWS.some((v) => v.id === s.view)) s.view = DEFAULTS.view;
       if (!THEMES.some((th) => th.id === s.theme)) s.theme = DEFAULTS.theme;
+      if (!CAR_BODIES.some((b) => b.id === s.carBody)) s.carBody = DEFAULTS.carBody;
       return s;
     }
   } catch {

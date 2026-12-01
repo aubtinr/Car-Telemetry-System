@@ -36,6 +36,20 @@ React dashboard (Speed + RPM gauges, 4 tiles, unit toggle, 60s trend)
   power loss is closed and marked "recovered" on the next start (≤ ~1 s lost).
 - Menu: layout (Auto / Landscape / Portrait), color theme (Midnight, Daylight,
   Ember, Track, Night), and units, remembered per browser.
+- **Holo** view: futuristic dash around a glowing outline of a generic car (sedan,
+  hatch, coupe, SUV, pickup or van, picked from the VIN or in the menu), with live
+  callouts from the engine / intake / cabin / exhaust, speed, RPM bar and gear.
+- **Holo 3D** view: the car as a 3D model on a turntable (drag to rotate) with the
+  same HUD. Upload a `.glb` of your exact car in **Menu → Vehicle & 3D model**;
+  until then a built-in 3D car in the matching body style is shown.
+- **Gear indicator** (Holo views, Race, HUD): `N`, `1`…`6`… Read from the car when
+  it supports PID A4 (rare); otherwise *estimated* from RPM ÷ speed, learned per
+  car while you drive. Works on manuals and automatics. See "Gear indicator" below.
+- **Trouble codes in plain English**: ~480 standard codes with what they mean and
+  how urgent they are; tap the check-engine banner (any view) for details, look up
+  any code in the menu. Unknown/brand-specific codes still get a decoded summary.
+- **Vehicle**: the STM reads the VIN; the Pi shows make + year offline and the
+  model / trim / body style via the free NHTSA lookup when online.
 
 ## Quick start (laptop, no hardware)
 
@@ -74,6 +88,50 @@ Chromium kiosk points at):
 cd backend && python3 run.py     # now http://localhost:8000 serves the UI + API + WS
 ```
 
+## Updating an existing Pi install
+
+The 3D view adds one frontend dependency (`three`), so after pulling these
+changes run `npm install` once before building:
+
+```bash
+cd frontend && npm install && cd ..
+./scripts/build_frontend.sh
+```
+
+Then reflash the STM32 with the updated `obd2_stm32_starter/main.c` (adds the
+VIN and gear requests). The dashboard still works with the old firmware: there
+is just no VIN / car name, and the gear is always estimated.
+
+## Gear indicator
+
+Standard OBD-II rarely reports the gear, so the Pi estimates it (`backend/app/gear.py`):
+in any gear, RPM ÷ speed is a fixed number. While you drive steadily the Pi
+learns those numbers, numbers them by ratio (highest = 1st) and matches the live
+ratio against them. Learned gears are saved per VIN in `backend/data/gears.json`.
+
+- **Needs a few minutes of normal driving per car** before every gear appears. A
+  gear never held steadily yet is unknown, so if 1st hasn't been learned, 2nd shows
+  as "1" for a while. **Menu → Vehicle → Re-learn gears** starts over.
+- **N** shows when stopped, or rolling at idle with no gear matching (neutral /
+  clutch in). It can't tell N from clutch-in, P from N, or an automatic waiting in
+  D at a light. Reverse reads like a low gear (OBD speed has no direction).
+- **–** shows between gears (mid-shift, torque-converter slip) and while learning.
+- If the car answers PID A4, its own gear is shown instead ("from car"). That
+  decoding follows the published PID table and hasn't been checked on a car that
+  supports it yet.
+
+## 3D car models
+
+The Holo 3D view loads `GET /api/vehicle/model`: this car's file
+(`backend/data/models/<VIN>.glb`) or, failing that, `default.glb`. Upload from
+**Menu → Vehicle & 3D model** (from the Pi's touchscreen or any phone/laptop on
+the same network at `http://<pi>:8000`), or copy the file there yourself.
+
+- Binary glTF (`.glb`) only, up to 64 MB. Draco-compressed models aren't supported.
+- Many free/paid car models exist (Sketchfab etc.); check the license. Keep it
+  under ~100k triangles for a smooth frame rate on the Pi.
+- If it faces the wrong way, use the 0° / 90° / 180° / 270° buttons in the menu.
+
 ## Running against real hardware
 
 1. Wire the NUCLEO to the Pi per the handoff (USB A→Mini-B to the ST-LINK CN1).
@@ -103,6 +161,8 @@ change is `backend/app/obd.py`.
 | `TELEM_STALE_DEFAULT_MS` | `2000` | Per-field stale threshold (coolant uses 5000) |
 | `TELEM_DTC_STALE_MS` | `15000` | Trouble-code check older than this → shown as stale |
 | `TELEM_LAP_DB` | `backend/data/laps.sqlite3` | Where recorded laps are stored |
+| `TELEM_DATA_DIR` | `backend/data` | Learned gears, cached VIN lookups, 3D models |
+| `TELEM_VIN_LOOKUP` | `1` | `1` = look the VIN up online (NHTSA, VIN only, once per car); `0` = offline |
 
 ## Layout
 
@@ -111,10 +171,14 @@ backend/   FastAPI + serial reader + OBD decode + state machine (+ mock)
   app/obd.py       ← the raw→units translation (revisit with firmware author)
   app/state.py     ← freshness, support, seq/reboot tracking, envelope assembly
   app/laps.py      ← lap recording + summaries (SQLite)
+  app/gear.py      ← gear: ECU-reported or estimated from rpm/speed (learned per VIN)
+  app/vehicle.py   ← VIN → make/model/year/body, 3D model files
   app/serial_reader.py / mock.py / server.py / config.py
 frontend/  React + TypeScript + Vite
   src/transport/   ← WebSocket client (+ client mock), aging, history
   src/components/  ← Gauge, MetricTile, StatusBar, TrendChart, Dashboard
+  src/components/views/  ← dashboard styles, incl. HoloView, Holo3DView (+ car3d.ts)
+  src/lib/dtc.ts   ← plain-English trouble-code dictionary
 docs/      raw-frame-contract.md (STM→Pi schema)
 deploy/    systemd unit + Chromium kiosk notes (for the Pi)
 scripts/   build_frontend.sh

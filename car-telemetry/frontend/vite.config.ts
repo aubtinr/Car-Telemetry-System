@@ -15,5 +15,7 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
+    // three.js (Holo 3D view only) is a ~600 kB chunk loaded on demand; that's expected.
+    chunkSizeWarningLimit: 700,
   },
 });

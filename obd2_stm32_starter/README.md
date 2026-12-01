@@ -30,6 +30,19 @@ The STM32:
 
 The code uses a simple blocking request/response method on purpose. Once this works, the project can be upgraded to interrupts, queues, multiple polling rates, logging, and communication with the Raspberry Pi.
 
+## Extra requests: trouble codes, VIN, gear
+
+Besides the six live PIDs, `main.c` also sends, every 5 seconds:
+
+- **Mode 03** (stored trouble codes) → one `obd_dtc` line.
+- **Mode 09 PID 02** (VIN) until the car answers with a valid VIN, then the cached
+  VIN as an `obd_vin` line (repeated so a Pi that starts later still gets it).
+- **PID A4** (transmission actual gear) as a probe. Most cars don't support it;
+  if the car answers once, A4 is polled with the live PIDs from then on.
+
+Multi-frame (ISO-TP) answers are reassembled by `obd_query()`, shared by the DTC
+and VIN requests. Line formats: `car-telemetry/docs/raw-frame-contract.md`.
+
 ## Data path
 
 ```text

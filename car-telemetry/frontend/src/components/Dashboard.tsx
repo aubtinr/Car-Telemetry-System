@@ -20,6 +20,10 @@ import { OrbitView } from "./views/OrbitView";
 import { TougeView } from "./views/TougeView";
 import { LcdView } from "./views/LcdView";
 import { PodsView } from "./views/PodsView";
+import { HoloView } from "./views/HoloView";
+import { Holo3DView } from "./views/Holo3DView";
+import { CodesSheet } from "./CodesSheet";
+import { explainCode } from "../lib/dtc";
 import { fieldLabel, fmtDistance } from "../lib/units";
 import { fmtDuration } from "../lib/lapsApi";
 import type { FieldName, LapRecord } from "../types/telemetry";
@@ -29,7 +33,8 @@ const SAVED_NOTICE_MS = 10_000;
 
 export function Dashboard() {
   const t = useTelemetry();
-  const { units: system, orientation, view } = useSettings();
+  const { units: system, orientation, view, explainCodes } = useSettings();
+  const [codesOpen, setCodesOpen] = useState(false);
   const [trendField, setTrendField] = useState<FieldName>("speed_kmh");
   const [menu, setMenu] = useState<{ open: boolean; lapId: number | null }>({
     open: false,
@@ -67,8 +72,15 @@ export function Dashboard() {
 
       {codes.length > 0 && (
         <div className="banner warn">
-          Check engine — {codes.length} trouble code{codes.length === 1 ? "" : "s"}:{" "}
-          {codes.join(", ")}
+          <span>
+            Check engine — {codes.length} trouble code{codes.length === 1 ? "" : "s"}:{" "}
+            {explainCodes
+              ? codes.map((c) => `${c} (${explainCode(c).title})`).join(", ")
+              : codes.join(", ")}
+          </span>
+          <button className="banner-btn" onClick={() => setCodesOpen(true)}>
+            What does this mean?
+          </button>
         </div>
       )}
 
@@ -91,6 +103,8 @@ export function Dashboard() {
         </div>
       )}
 
+      {view === "holo" && <HoloView system={system} onCodes={() => setCodesOpen(true)} />}
+      {view === "holo3d" && <Holo3DView system={system} onCodes={() => setCodesOpen(true)} />}
       {view === "race" && <RaceView system={system} />}
       {view === "touge" && <TougeView system={system} />}
       {view === "lcd" && <LcdView system={system} />}
@@ -122,11 +136,13 @@ export function Dashboard() {
           </div>
 
           <div className="dash-secondary">
-            <DtcPanel dtc={t.dtc} />
+            <DtcPanel dtc={t.dtc} onExplain={() => setCodesOpen(true)} />
             <TrendChart field={trendField} system={system} onFieldChange={setTrendField} />
           </div>
         </main>
       )}
+
+      {codesOpen && <CodesSheet dtc={t.dtc} onClose={() => setCodesOpen(false)} />}
 
       {menu.open && (
         <Menu

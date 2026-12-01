@@ -7,6 +7,7 @@ import { useTelemetry } from "../../transport/useTelemetry";
 import { useSettings } from "../../lib/settings";
 import { FIELD_META, type UnitSystem } from "../../lib/units";
 import { read } from "./read";
+import { GearIndicator } from "../GearIndicator";
 
 export function HudView({ system }: { system: UnitSystem }) {
   const t = useTelemetry();
@@ -24,7 +25,10 @@ export function HudView({ system }: { system: UnitSystem }) {
   return (
     <main className="hud-wrap">
       <div className={`hud${hudMirror ? " mirrored" : ""}${rpm.inWarn ? " shift" : ""}`}>
-        <div className={`hud-speed ${speed.status}`}>{speed.text}</div>
+        <div className="hud-speed-row">
+          <div className={`hud-speed ${speed.status}`}>{speed.text}</div>
+          <GearIndicator gear={t.gear} size="md" showCaption={false} />
+        </div>
         <div className="hud-unit">{speed.note}</div>
         <div className="hud-rpm" aria-label={`RPM ${rpm.text}`}>
           <div className="hud-rpm-fill" style={{ width: `${(rpm.fraction ?? 0) * 100}%` }} />
